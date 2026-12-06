@@ -1,0 +1,134 @@
+{
+  "id": "lru-cache",
+  "topic": "LRU cache eviction",
+  "engine": "concept",
+  "title": "LRU Cache: Why the Coldest Key Leaves",
+  "audience": "Beginner programmers",
+  "assumptions": [
+    "Queue order is shown from most-recently-used (front) to least-recently-used (back).",
+    "The example uses an in-memory key sequence; it does not model real latency or storage."
+  ],
+  "sources": [
+    {
+      "title": "Python functools — LRU cache documentation",
+      "url": "https://docs.python.org/3/library/functools.html#functools.lru_cache",
+      "claim": "Python documents LRU as removing least-recently-used entries when the cache is full."
+    }
+  ],
+  "params": {
+    "capacity": 3,
+    "accessIndex": 0
+  },
+  "controls": [
+    {
+      "id": "capacity",
+      "label": "Cache capacity",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "unit": "items"
+    },
+    {
+      "id": "accessIndex",
+      "label": "Access sequence position",
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "unit": "index"
+    }
+  ],
+  "variants": [
+    {
+      "name": "baseline",
+      "label": "Baseline",
+      "defaults": {}
+    }
+  ],
+  "telemetry": [
+    {
+      "id": "resident",
+      "label": "Resident keys",
+      "formatSrc": "(sim)=>sim.queue.join(' · ')||'empty'"
+    },
+    {
+      "id": "last",
+      "label": "Last access",
+      "formatSrc": "(sim)=>sim.lastAccess||'—'"
+    },
+    {
+      "id": "event",
+      "label": "Event",
+      "formatSrc": "(sim)=>sim.event"
+    }
+  ],
+  "beats": [
+    {
+      "tab": "Limit",
+      "title": "A small cache has a hard boundary",
+      "narration": "A cache stores a limited number of keys. To admit a new key when it is full, one resident key must leave.",
+      "focus": [
+        "slots",
+        "capacity"
+      ],
+      "sim": {
+        "accessIndex": 0
+      }
+    },
+    {
+      "tab": "Order",
+      "title": "Recent use changes the queue order",
+      "narration": "Read the queue from most recently used at the left to least recently used at the right. Touching a resident key moves it to the front.",
+      "focus": [
+        "queue"
+      ],
+      "sim": {
+        "accessIndex": 3
+      }
+    },
+    {
+      "tab": "Evict",
+      "title": "A miss displaces the coldest resident",
+      "narration": "When D arrives and the cache is full, the least recently used key is removed. D becomes the newest entry.",
+      "focus": [
+        "arrival",
+        "victim"
+      ],
+      "sim": {
+        "accessIndex": 4
+      }
+    },
+    {
+      "tab": "Tune",
+      "title": "Capacity changes the outcome",
+      "narration": "Change the capacity and advance through the access sequence. A different boundary changes which keys remain.",
+      "focus": [
+        "capacity"
+      ],
+      "sim": {
+        "accessIndex": 5
+      }
+    },
+    {
+      "tab": "Predict",
+      "title": "Would the next miss evict A?",
+      "narration": "Assume the next request is E. Predict whether it would evict A from the current queue, then compare with the model-derived next eviction.",
+      "focus": [
+        "queue",
+        "prediction"
+      ],
+      "sim": {
+        "accessIndex": 5
+      },
+      "challenge": {
+        "prompt": "If the next access is E, would it evict A?",
+        "options": [
+          "Yes — A would be evicted",
+          "No — another key or an empty slot is used"
+        ],
+        "answerIndex": 0,
+        "checkSrc": "(sim)=>sim.nextEvicted==='A'",
+        "successText": "Verified: the simulated next access of E evicts A at this capacity."
+      }
+    }
+  ]
+}
